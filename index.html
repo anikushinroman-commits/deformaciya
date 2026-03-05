@@ -1,0 +1,1700 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Деформації. Модуль Юнга</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;700;900&family=IBM+Plex+Mono:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080a0f;
+    --surface: #0d1117;
+    --surface2: #141922;
+    --accent: #00e5ff;
+    --accent2: #ff6b35;
+    --accent3: #a8ff78;
+    --text: #e8edf5;
+    --muted: #5a6a7e;
+    --border: #1e2d3d;
+    --glow: 0 0 30px rgba(0,229,255,0.3);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+    padding: 2rem;
+  }
+
+  .hero-grid {
+    position: absolute;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(0,229,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    animation: gridShift 20s linear infinite;
+  }
+  @keyframes gridShift {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(60px); }
+  }
+
+  .hero-glow {
+    position: absolute;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(0,229,255,0.06) 0%, transparent 70%);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    animation: pulse 4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 0.5; transform: translate(-50%,-50%) scale(1); }
+    50% { opacity: 1; transform: translate(-50%,-50%) scale(1.1); }
+  }
+
+  .hero-tag {
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.2s ease forwards;
+  }
+
+  .hero-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: clamp(2.5rem, 8vw, 6rem);
+    font-weight: 900;
+    text-align: center;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.4s ease forwards;
+    background: linear-gradient(135deg, #fff 0%, var(--accent) 50%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    font-size: 0.85rem;
+    color: var(--muted);
+    text-align: center;
+    max-width: 500px;
+    margin-top: 1.5rem;
+    line-height: 1.8;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.6s ease forwards;
+  }
+
+  .hero-formula {
+    margin-top: 2.5rem;
+    padding: 1rem 2rem;
+    border: 1px solid var(--border);
+    background: rgba(0,229,255,0.03);
+    font-size: 1.4rem;
+    letter-spacing: 0.1em;
+    color: var(--accent);
+    text-shadow: var(--glow);
+    opacity: 0;
+    animation: fadeUp 0.8s 0.8s ease forwards;
+    position: relative;
+  }
+  .hero-formula::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    background: linear-gradient(90deg, var(--accent), transparent, var(--accent2), transparent);
+    z-index: -1;
+    animation: borderAnim 3s linear infinite;
+    background-size: 200% 100%;
+  }
+  @keyframes borderAnim {
+    0% { background-position: 0% 0%; }
+    100% { background-position: 200% 0%; }
+  }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    animation: bounce 2s ease-in-out infinite;
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(-8px); }
+  }
+  .scroll-hint::after {
+    content: '↓';
+    font-size: 1.2rem;
+    color: var(--accent);
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* NAV */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(8,10,15,0.9);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0.8rem 2rem;
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  nav button {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+  nav button:hover, nav button.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,229,255,0.05);
+    box-shadow: 0 0 15px rgba(0,229,255,0.15);
+  }
+
+  /* SECTIONS */
+  section {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 5rem 2rem;
+    display: none;
+  }
+  section.active { display: block; }
+
+  .section-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.4em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .section-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: clamp(1.5rem, 4vw, 2.8rem);
+    font-weight: 700;
+    margin-bottom: 1rem;
+    letter-spacing: -0.02em;
+  }
+
+  .section-title span {
+    color: var(--accent);
+  }
+
+  .divider {
+    width: 60px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+    margin-bottom: 2.5rem;
+  }
+
+  /* THEORY CARDS */
+  .theory-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 3rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.8rem;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: var(--accent);
+    transform: scaleY(0);
+    transition: transform 0.3s;
+  }
+  .card:hover { border-color: rgba(0,229,255,0.3); transform: translateY(-3px); }
+  .card:hover::before { transform: scaleY(1); }
+
+  .card-num {
+    font-size: 3rem;
+    font-family: 'Unbounded', sans-serif;
+    font-weight: 900;
+    color: var(--border);
+    position: absolute;
+    right: 1rem;
+    top: 0.5rem;
+    line-height: 1;
+  }
+
+  .card h3 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    margin-bottom: 0.8rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  .card p {
+    font-size: 0.8rem;
+    line-height: 1.8;
+    color: var(--muted);
+  }
+
+  .formula-block {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    padding: 1.5rem;
+    margin: 1.5rem 0;
+    font-size: 0.85rem;
+  }
+
+  .formula-block .f-title {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--accent2);
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+  }
+
+  .formula-block .f-eq {
+    font-size: 1.3rem;
+    color: #fff;
+    margin-bottom: 0.8rem;
+    text-align: center;
+    padding: 0.5rem;
+  }
+
+  .formula-block .f-desc {
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1.9;
+  }
+
+  /* GRAPH - STRESS STRAIN */
+  .graph-container {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 2rem;
+    margin: 2rem 0;
+  }
+
+  canvas {
+    width: 100% !important;
+    display: block;
+  }
+
+  /* SIMULATOR */
+  .sim-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+  @media (max-width: 700px) { .sim-layout { grid-template-columns: 1fr; } }
+
+  .sim-controls {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 2rem;
+  }
+
+  .control-group {
+    margin-bottom: 1.8rem;
+  }
+
+  .control-group label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .control-group label span {
+    color: var(--accent);
+    font-weight: bold;
+  }
+
+  input[type=range] {
+    width: 100%;
+    -webkit-appearance: none;
+    height: 2px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 10px rgba(0,229,255,0.5);
+    transition: transform 0.1s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.3); }
+
+  select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    padding: 0.6rem;
+    outline: none;
+    cursor: pointer;
+  }
+  select:focus { border-color: var(--accent); }
+
+  .sim-visual {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    min-height: 400px;
+  }
+
+  .beam-svg {
+    width: 100%;
+    max-width: 300px;
+  }
+
+  .result-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.8rem;
+  }
+
+  .result-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 1rem;
+    text-align: center;
+  }
+
+  .result-box .r-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+
+  .result-box .r-val {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 1.1rem;
+    color: var(--accent);
+  }
+
+  .result-box.warn .r-val { color: var(--accent2); }
+  .result-box.ok .r-val { color: var(--accent3); }
+
+  /* HOOKE'S LAW DEMO */
+  .spring-demo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+    padding: 2rem 0;
+  }
+
+  .spring-svg-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.5rem;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
+
+  /* MATERIALS TABLE */
+  .materials-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.75rem;
+    margin-top: 2rem;
+  }
+
+  .materials-table th {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 0.6rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    padding: 1rem;
+    text-align: left;
+    border-bottom: 2px solid var(--border);
+    background: var(--surface);
+  }
+
+  .materials-table td {
+    padding: 0.9rem 1rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+
+  .materials-table tr:hover td {
+    color: var(--text);
+    background: rgba(0,229,255,0.03);
+  }
+
+  .mat-bar {
+    display: block;
+    height: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    margin-top: 0.3rem;
+    transition: width 0.5s ease;
+  }
+
+  /* QUIZ */
+  .quiz-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 2.5rem;
+    max-width: 700px;
+    margin: 0 auto;
+  }
+
+  .quiz-q {
+    font-size: 0.9rem;
+    line-height: 1.8;
+    margin-bottom: 1.5rem;
+    color: var(--text);
+  }
+
+  .quiz-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+
+  .quiz-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.75rem;
+    padding: 0.9rem 1.2rem;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.03em;
+  }
+  .quiz-btn:hover { border-color: var(--accent); color: var(--text); }
+  .quiz-btn.correct { border-color: var(--accent3); color: var(--accent3); background: rgba(168,255,120,0.05); }
+  .quiz-btn.wrong { border-color: var(--accent2); color: var(--accent2); background: rgba(255,107,53,0.05); }
+
+  .quiz-feedback {
+    margin-top: 1.2rem;
+    padding: 1rem;
+    font-size: 0.75rem;
+    line-height: 1.7;
+    border-left: 3px solid var(--accent3);
+    background: rgba(168,255,120,0.03);
+    display: none;
+  }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.wrong-fb { border-left-color: var(--accent2); background: rgba(255,107,53,0.03); }
+
+  .quiz-nav {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .quiz-nav button {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.7rem;
+    padding: 0.6rem 1.2rem;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    transition: all 0.2s;
+  }
+  .quiz-nav button:hover { border-color: var(--accent); color: var(--accent); }
+
+  .quiz-progress {
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+  }
+
+  .score-box {
+    text-align: center;
+    padding: 3rem;
+  }
+  .score-box .big-score {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 5rem;
+    color: var(--accent);
+    text-shadow: var(--glow);
+    margin-bottom: 0.5rem;
+  }
+  .score-box p { color: var(--muted); font-size: 0.8rem; }
+  .score-box button {
+    margin-top: 1.5rem;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    font-family: 'Unbounded', sans-serif;
+    font-size: 0.7rem;
+    padding: 0.8rem 2rem;
+    cursor: pointer;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* HOOKE INTERACTIVE */
+  .hooke-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 2rem;
+  }
+  .spring-visual {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    margin: 1rem 0;
+  }
+
+  .stress-info {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 1rem 1.5rem;
+    margin-top: 1rem;
+    font-size: 0.8rem;
+    display: flex;
+    gap: 2rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .stress-info span { color: var(--muted); }
+  .stress-info strong { color: var(--accent); }
+
+  .phase-tag {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 0.3rem 0.8rem;
+    border: 1px solid;
+    margin-top: 0.5rem;
+  }
+  .phase-elastic { border-color: var(--accent3); color: var(--accent3); }
+  .phase-yield { border-color: var(--accent); color: var(--accent); }
+  .phase-plastic { border-color: var(--accent2); color: var(--accent2); }
+  .phase-break { border-color: #ff0050; color: #ff0050; }
+
+  /* TYPES OF DEFORMATION */
+  .deform-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.5rem;
+    margin-top: 2rem;
+  }
+  .deform-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.5rem;
+    text-align: center;
+    transition: all 0.3s;
+    cursor: pointer;
+  }
+  .deform-card:hover { border-color: var(--accent); transform: translateY(-5px); }
+  .deform-card svg { margin-bottom: 1rem; }
+  .deform-card h4 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 0.75rem;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+  }
+  .deform-card p { font-size: 0.7rem; color: var(--muted); line-height: 1.6; }
+
+  /* STRESS-STRAIN GRAPH INTERACTIVE */
+  #stressCanvas { cursor: crosshair; }
+
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero" id="home">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+  
+  <div class="hero-tag">Фізика твердого тіла · Механіка</div>
+  <h1 class="hero-title">Деформації<br>& Модуль Юнга</h1>
+  <p class="hero-sub">Механічні властивості твердих тіл. Закон Гука. Пружна та пластична деформація.</p>
+  <div class="hero-formula">σ = E · ε</div>
+  <div class="scroll-hint">СКРОЛИТИ</div>
+</div>
+
+<!-- NAV -->
+<nav id="mainNav">
+  <button class="active" onclick="showSection('theory')">Теорія</button>
+  <button onclick="showSection('types')">Типи деформацій</button>
+  <button onclick="showSection('hooke')">Закон Гука</button>
+  <button onclick="showSection('youngs')">Модуль Юнга</button>
+  <button onclick="showSection('simulator')">Симулятор</button>
+  <button onclick="showSection('materials')">Матеріали</button>
+  <button onclick="showSection('quiz')">Тест</button>
+</nav>
+
+<!-- THEORY -->
+<section id="theory" class="active">
+  <div class="section-label">// 01 — Основи</div>
+  <h2 class="section-title">Механічна <span>деформація</span></h2>
+  <div class="divider"></div>
+
+  <div class="theory-grid">
+    <div class="card">
+      <div class="card-num">01</div>
+      <h3>Деформація</h3>
+      <p>Зміна форми або об'єму тіла під дією зовнішніх сил. Характеризується відносним видовженням ε = ΔL/L₀ та напруженням σ = F/A.</p>
+    </div>
+    <div class="card">
+      <div class="card-num">02</div>
+      <h3>Пружна деформація</h3>
+      <p>Деформація, при якій тіло повністю відновлює початкову форму після зняття навантаження. Підпорядковується закону Гука.</p>
+    </div>
+    <div class="card">
+      <div class="card-num">03</div>
+      <h3>Пластична деформація</h3>
+      <p>Незворотня деформація, що залишається після зняття навантаження. Виникає при перевищенні межі плинності.</p>
+    </div>
+    <div class="card">
+      <div class="card-num">04</div>
+      <h3>Напруження σ</h3>
+      <p>Внутрішня сила, що діє на одиницю площі перерізу. σ = F/A. Одиниці: Па (Паскалі), МПа, ГПа.</p>
+    </div>
+    <div class="card">
+      <div class="card-num">05</div>
+      <h3>Відносна деформація ε</h3>
+      <p>Безрозмірна величина: ε = ΔL/L₀. Показує, наскільки відносно змінилась довжина тіла під дією навантаження.</p>
+    </div>
+    <div class="card">
+      <div class="card-num">06</div>
+      <h3>Модуль Юнга E</h3>
+      <p>Міра жорсткості матеріалу. Коефіцієнт пропорційності між напруженням і відносною деформацією: E = σ/ε.</p>
+    </div>
+  </div>
+
+  <div class="formula-block">
+    <div class="f-title">// Основні формули</div>
+    <div class="f-eq">σ = F / A &nbsp;|&nbsp; ε = ΔL / L₀ &nbsp;|&nbsp; σ = E · ε</div>
+    <div class="f-desc">
+      σ — механічне напруження (Па)<br>
+      F — зовнішня сила (Н)<br>
+      A — площа поперечного перерізу (м²)<br>
+      ε — відносна деформація (безрозмірна)<br>
+      ΔL — абсолютна деформація (м)<br>
+      L₀ — початкова довжина (м)<br>
+      E — модуль Юнга (Па)
+    </div>
+  </div>
+</section>
+
+<!-- TYPES -->
+<section id="types">
+  <div class="section-label">// 02 — Класифікація</div>
+  <h2 class="section-title">Типи <span>деформацій</span></h2>
+  <div class="divider"></div>
+
+  <p style="color:var(--muted); font-size:0.8rem; line-height:1.9; max-width:700px;">
+    Залежно від характеру прикладених сил виникають різні типи механічних деформацій. 
+    Кожен тип описується своїми рівняннями та характеристиками.
+  </p>
+
+  <div class="deform-grid">
+    <div class="deform-card">
+      <svg width="80" height="80" viewBox="0 0 80 80">
+        <rect x="25" y="10" width="30" height="12" fill="none" stroke="#00e5ff" stroke-width="1.5"/>
+        <rect x="25" y="58" width="30" height="12" fill="none" stroke="#00e5ff" stroke-width="1.5"/>
+        <line x1="40" y1="22" x2="40" y2="58" stroke="#5a6a7e" stroke-width="1" stroke-dasharray="3,2"/>
+        <rect x="30" y="22" width="20" height="36" fill="rgba(0,229,255,0.1)" stroke="#00e5ff" stroke-width="1.5"/>
+        <line x1="40" y1="0" x2="40" y2="10" stroke="#ff6b35" stroke-width="2" marker-end="url(#arrowD)"/>
+        <line x1="40" y1="70" x2="40" y2="80" stroke="#ff6b35" stroke-width="2"/>
+        <defs>
+          <marker id="arrowD" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#ff6b35"/>
+          </marker>
+        </defs>
+      </svg>
+      <h4>Розтяг / Стиск</h4>
+      <p>Осьова сила вздовж тіла. Зміна довжини та діаметру (ефект Пуассона).</p>
+    </div>
+    <div class="deform-card">
+      <svg width="80" height="80" viewBox="0 0 80 80">
+        <rect x="15" y="30" width="50" height="20" fill="rgba(168,255,120,0.1)" stroke="#a8ff78" stroke-width="1.5"/>
+        <polygon points="15,30 65,30 75,10 25,10" fill="rgba(168,255,120,0.05)" stroke="#a8ff78" stroke-width="1" stroke-dasharray="3,2"/>
+        <line x1="65" y1="30" x2="75" y2="10" stroke="#ff6b35" stroke-width="2"/>
+        <line x1="65" y1="0" x2="75" y2="10" stroke="#ff6b35" stroke-width="2" marker-end="url(#arrowS)"/>
+        <defs>
+          <marker id="arrowS" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#ff6b35"/>
+          </marker>
+        </defs>
+      </svg>
+      <h4>Зсув</h4>
+      <p>Дотична сила вздовж площини. Кут зсуву γ. Модуль зсуву G.</p>
+    </div>
+    <div class="deform-card">
+      <svg width="80" height="80" viewBox="0 0 80 80">
+        <rect x="20" y="35" width="40" height="10" fill="rgba(0,229,255,0.1)" stroke="#00e5ff" stroke-width="1.5"/>
+        <line x1="10" y1="35" x2="20" y2="35" stroke="#ff6b35" stroke-width="2"/>
+        <line x1="20" y1="35" x2="10" y2="25" stroke="#ff6b35" stroke-width="2" marker-end="url(#arrowI)"/>
+        <line x1="70" y1="45" x2="60" y2="45" stroke="#ff6b35" stroke-width="2"/>
+        <line x1="60" y1="45" x2="70" y2="55" stroke="#ff6b35" stroke-width="2" marker-end="url(#arrowI2)"/>
+        <defs>
+          <marker id="arrowI" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#ff6b35"/>
+          </marker>
+          <marker id="arrowI2" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#ff6b35"/>
+          </marker>
+        </defs>
+      </svg>
+      <h4>Вигин</h4>
+      <p>Поперечне навантаження. Нейтральна вісь. Момент інерції перерізу.</p>
+    </div>
+    <div class="deform-card">
+      <svg width="80" height="80" viewBox="0 0 80 80">
+        <ellipse cx="40" cy="40" rx="20" ry="10" fill="none" stroke="#00e5ff" stroke-width="1.5"/>
+        <ellipse cx="40" cy="25" rx="20" ry="10" fill="rgba(0,229,255,0.1)" stroke="#00e5ff" stroke-width="1.5"/>
+        <line x1="20" y1="25" x2="20" y2="40" stroke="#5a6a7e" stroke-width="1"/>
+        <line x1="60" y1="25" x2="60" y2="40" stroke="#5a6a7e" stroke-width="1"/>
+        <path d="M 55 20 A 15 7 0 0 1 45 18" stroke="#ff6b35" stroke-width="2" fill="none" marker-end="url(#arrowT)"/>
+        <defs>
+          <marker id="arrowT" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+            <path d="M0,0 L8,4 L0,8 Z" fill="#ff6b35"/>
+          </marker>
+        </defs>
+      </svg>
+      <h4>Кручення</h4>
+      <p>Обертальний момент навколо осі. Кут закручування. Модуль зсуву.</p>
+    </div>
+    <div class="deform-card">
+      <svg width="80" height="80" viewBox="0 0 80 80">
+        <rect x="15" y="15" width="50" height="50" fill="rgba(0,229,255,0.05)" stroke="#5a6a7e" stroke-width="1" stroke-dasharray="3,2"/>
+        <rect x="20" y="20" width="40" height="40" fill="rgba(0,229,255,0.1)" stroke="#00e5ff" stroke-width="1.5"/>
+        <line x1="5" y1="40" x2="15" y2="40" stroke="#ff6b35" stroke-width="2" marker-end="url(#arrowV)"/>
+        <line x1="75" y1="40" x2="65" y2="40" stroke="#ff6b35" stroke-width="2" marker-end="url(#arrowV2)"/>
+        <line x1="40" y1="5" x2="40" y2="15" stroke="#ff6b35" stroke-width="2" marker-end="url(#arrowV3)"/>
+        <line x1="40" y1="75" x2="40" y2="65" stroke="#ff6b35" stroke-width="2" marker-end="url(#arrowV4)"/>
+        <defs>
+          <marker id="arrowV" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ff6b35"/></marker>
+          <marker id="arrowV2" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ff6b35"/></marker>
+          <marker id="arrowV3" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ff6b35"/></marker>
+          <marker id="arrowV4" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#ff6b35"/></marker>
+        </defs>
+      </svg>
+      <h4>Всебічний стиск</h4>
+      <p>Рівномірний тиск з усіх сторін. Зміна об'єму. Модуль об'ємного стиску.</p>
+    </div>
+  </div>
+
+  <div class="formula-block" style="margin-top:2rem;">
+    <div class="f-title">// Модулі пружності</div>
+    <div class="f-eq">E = σ/ε &nbsp;|&nbsp; G = τ/γ &nbsp;|&nbsp; K = -p/(ΔV/V)</div>
+    <div class="f-desc">
+      E — модуль Юнга (розтяг/стиск)<br>
+      G — модуль зсуву (зсув)<br>
+      K — модуль всебічного стиску<br>
+      ν — коефіцієнт Пуассона: G = E / [2(1+ν)]
+    </div>
+  </div>
+</section>
+
+<!-- HOOKE -->
+<section id="hooke">
+  <div class="section-label">// 03 — Закон Гука</div>
+  <h2 class="section-title">Закон <span>Гука</span></h2>
+  <div class="divider"></div>
+
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:2rem; align-items:start;" id="hookeGrid">
+    <div>
+      <div class="formula-block">
+        <div class="f-title">// Закон Гука (1676)</div>
+        <div class="f-eq">F = −k · x</div>
+        <div class="f-desc">
+          F — сила пружності (Н)<br>
+          k — жорсткість пружини (Н/м)<br>
+          x — видовження (м)<br>
+          <br>
+          <em style="color:var(--accent)">«Ut tensio, sic vis» — як розтяг, так і сила</em>
+        </div>
+      </div>
+
+      <div class="formula-block" style="border-left-color: var(--accent3);">
+        <div class="f-title" style="color:var(--accent3)">// Межа пружності</div>
+        <div class="f-eq" style="font-size:1rem;">σ_пр → σ_пл → σ_міц → Розрив</div>
+        <div class="f-desc">
+          σ_пр — межа пружності: до цього закон Гука виконується<br>
+          σ_пл — межа плинності: початок пластичної деформації<br>
+          σ_міц — межа міцності: максимальне напруження<br>
+          Розрив — руйнування матеріалу
+        </div>
+      </div>
+
+      <div class="hooke-wrap">
+        <div class="section-label" style="margin-bottom:1rem">// Інтерактив — закон Гука</div>
+        <div class="control-group">
+          <label>Жорсткість k <span id="kVal">200</span> Н/м</label>
+          <input type="range" id="kRange" min="50" max="800" value="200" oninput="updateHooke()">
+        </div>
+        <div class="control-group">
+          <label>Навантаження F <span id="fVal">50</span> Н</label>
+          <input type="range" id="fRange" min="0" max="400" value="50" oninput="updateHooke()">
+        </div>
+        <div class="stress-info">
+          <div><span>Видовження: </span><strong id="hookeDx">0.25 м</strong></div>
+          <div><span>Потенц. енергія: </span><strong id="hookeEp">0 Дж</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="spring-svg-wrap">
+        <svg id="springSvg" width="200" height="380" viewBox="0 0 200 380">
+          <!-- Fixed wall -->
+          <rect x="80" y="5" width="40" height="12" fill="#1e2d3d" stroke="#00e5ff" stroke-width="1.5"/>
+          <line x1="85" y1="5" x2="75" y2="0" stroke="#5a6a7e" stroke-width="1"/>
+          <line x1="95" y1="5" x2="85" y2="0" stroke="#5a6a7e" stroke-width="1"/>
+          <line x1="105" y1="5" x2="95" y2="0" stroke="#5a6a7e" stroke-width="1"/>
+          <line x1="115" y1="5" x2="105" y2="0" stroke="#5a6a7e" stroke-width="1"/>
+          
+          <!-- Spring path -->
+          <path id="springPath" d="" fill="none" stroke="#00e5ff" stroke-width="2.5"/>
+          
+          <!-- Natural length indicator -->
+          <line x1="155" y1="17" x2="155" y2="220" stroke="#1e2d3d" stroke-width="1" stroke-dasharray="3,3" id="naturalLine"/>
+          <text x="160" y="120" fill="#5a6a7e" font-size="9" font-family="IBM Plex Mono">L₀</text>
+          
+          <!-- Mass block -->
+          <rect id="massBlock" x="70" y="220" width="60" height="40" fill="rgba(0,229,255,0.1)" stroke="#00e5ff" stroke-width="2"/>
+          <text id="massText" x="100" y="246" fill="#00e5ff" font-size="11" font-family="IBM Plex Mono" text-anchor="middle">m</text>
+          
+          <!-- Force arrow -->
+          <line id="forceArrow" x1="100" y1="260" x2="100" y2="300" stroke="#ff6b35" stroke-width="2.5" marker-end="url(#arrowF)"/>
+          <text id="forceText" x="110" y="290" fill="#ff6b35" font-size="10" font-family="IBM Plex Mono">F</text>
+          
+          <!-- delta L indicator -->
+          <line id="dLLine" x1="145" y1="220" x2="145" y2="260" stroke="#a8ff78" stroke-width="1" stroke-dasharray="2,2"/>
+          <text id="dLText" x="148" y="245" fill="#a8ff78" font-size="9" font-family="IBM Plex Mono">ΔL</text>
+          
+          <defs>
+            <marker id="arrowF" markerWidth="8" markerHeight="8" refX="4" refY="8" orient="auto">
+              <path d="M0,0 L8,0 L4,8 Z" fill="#ff6b35"/>
+            </marker>
+          </defs>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stress-Strain Curve -->
+  <div style="margin-top:3rem;">
+    <div class="section-label" style="margin-bottom:1rem">// Діаграма σ-ε (інтерактивна)</div>
+    <div class="graph-container">
+      <canvas id="stressCanvas" height="320"></canvas>
+      <div id="ssInfo" style="text-align:center; margin-top:1rem; font-size:0.75rem; color:var(--muted);">
+        Наведіть курсор на графік
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- YOUNG'S MODULUS -->
+<section id="youngs">
+  <div class="section-label">// 04 — Модуль Юнга</div>
+  <h2 class="section-title">Модуль <span>Юнга</span></h2>
+  <div class="divider"></div>
+
+  <div style="display:grid; grid-template-columns:3fr 2fr; gap:2rem; align-items:start;">
+    <div>
+      <p style="color:var(--muted); font-size:0.82rem; line-height:2; margin-bottom:1.5rem;">
+        Модуль пружності першого роду (модуль Юнга) E — фундаментальна характеристика 
+        пружних властивостей матеріалу. Визначає лінійну залежність між механічним 
+        напруженням і відносною деформацією в зоні пружної деформації.
+      </p>
+
+      <div class="formula-block">
+        <div class="f-title">// Визначення модуля Юнга</div>
+        <div class="f-eq">E = σ / ε = (F · L₀) / (A · ΔL)</div>
+        <div class="f-desc">
+          Тангенс кута нахилу прямолінійної ділянки діаграми σ-ε<br>
+          Одиниці виміру: Па (Паскаль)<br>
+          Типові значення: 10⁹ — 10¹² Па (ГПа — ТПа)<br>
+          <br>
+          Сталь: E ≈ 200 ГПа<br>
+          Алюміній: E ≈ 70 ГПа<br>
+          Гума: E ≈ 0.01 — 0.1 ГПа
+        </div>
+      </div>
+
+      <div class="formula-block" style="border-left-color: var(--accent3);">
+        <div class="f-title" style="color:var(--accent3)">// Коефіцієнт Пуассона</div>
+        <div class="f-eq">ν = −ε_поперечна / ε_поздовжня</div>
+        <div class="f-desc">
+          При розтязі вздовж осі тіло звужується поперек<br>
+          Для більшості металів: ν ≈ 0.25 — 0.35<br>
+          Гума: ν ≈ 0.5 (незтискуваний матеріал)<br>
+          Пробка: ν ≈ 0 (не змінює діаметр при стиску)
+        </div>
+      </div>
+
+      <div class="formula-block" style="border-left-color: #a8ff78;">
+        <div class="f-title" style="color:#a8ff78">// Пружна потенційна енергія</div>
+        <div class="f-eq">W = (σ² / 2E) · V = ½ · E · ε² · V</div>
+        <div class="f-desc">
+          V — об'єм тіла (м³)<br>
+          Питома пружна енергія (на одиницю об'єму):<br>
+          w = σ²/(2E) = E·ε²/2
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <!-- Young's modulus calculator -->
+      <div class="sim-controls">
+        <div class="section-label" style="margin-bottom:1.5rem;">// Калькулятор E</div>
+        
+        <div class="control-group">
+          <label>Сила F <span id="calcF">10000</span> Н</label>
+          <input type="range" id="calcFRange" min="100" max="100000" value="10000" oninput="calcYoung()">
+        </div>
+        <div class="control-group">
+          <label>Довжина L₀ <span id="calcL">1.0</span> м</label>
+          <input type="range" id="calcLRange" min="10" max="500" value="100" oninput="calcYoung()">
+        </div>
+        <div class="control-group">
+          <label>Площа A (мм²) <span id="calcA">100</span></label>
+          <input type="range" id="calcARange" min="1" max="1000" value="100" oninput="calcYoung()">
+        </div>
+        <div class="control-group">
+          <label>Видовження ΔL (мм) <span id="calcDL">0.5</span></label>
+          <input type="range" id="calcDLRange" min="1" max="100" value="5" oninput="calcYoung()">
+        </div>
+
+        <div class="result-grid" style="margin-top:1rem;">
+          <div class="result-box">
+            <span class="r-label">Напруж. σ</span>
+            <div class="r-val" id="resStress">100 МПа</div>
+          </div>
+          <div class="result-box">
+            <span class="r-label">Деформ. ε</span>
+            <div class="r-val" id="resStrain">0.0005</div>
+          </div>
+          <div class="result-box" style="grid-column:1/-1;">
+            <span class="r-label">Модуль Юнга E</span>
+            <div class="r-val" id="resE" style="font-size:1.4rem;">200 ГПа</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SIMULATOR -->
+<section id="simulator">
+  <div class="section-label">// 05 — Симуляція</div>
+  <h2 class="section-title">Симулятор <span>деформації</span></h2>
+  <div class="divider"></div>
+
+  <div class="sim-layout">
+    <div class="sim-controls">
+      <div class="control-group">
+        <label>Матеріал</label>
+        <select id="matSelect" onchange="updateSim()">
+          <option value="steel">Сталь (E=200 ГПа)</option>
+          <option value="aluminum">Алюміній (E=70 ГПа)</option>
+          <option value="copper">Мідь (E=120 ГПа)</option>
+          <option value="titanium">Титан (E=110 ГПа)</option>
+          <option value="glass">Скло (E=70 ГПа)</option>
+          <option value="rubber">Гума (E=0.05 ГПа)</option>
+          <option value="concrete">Бетон (E=30 ГПа)</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Сила F <span id="simF">50000</span> Н</label>
+        <input type="range" id="simForce" min="1000" max="500000" value="50000" oninput="updateSim()">
+      </div>
+      <div class="control-group">
+        <label>Довжина L <span id="simL">2.0</span> м</label>
+        <input type="range" id="simLength" min="10" max="1000" value="200" oninput="updateSim()">
+      </div>
+      <div class="control-group">
+        <label>Діаметр d <span id="simD">20</span> мм</label>
+        <input type="range" id="simDiam" min="1" max="100" value="20" oninput="updateSim()">
+      </div>
+
+      <div class="result-grid">
+        <div class="result-box">
+          <span class="r-label">Площа A</span>
+          <div class="r-val" id="simArea">314 мм²</div>
+        </div>
+        <div class="result-box">
+          <span class="r-label">Напруж. σ</span>
+          <div class="r-val" id="simStress">—</div>
+        </div>
+        <div class="result-box">
+          <span class="r-label">Деформ. ε</span>
+          <div class="r-val" id="simStrain">—</div>
+        </div>
+        <div class="result-box">
+          <span class="r-label">Видовж. ΔL</span>
+          <div class="r-val" id="simDelta">—</div>
+        </div>
+        <div class="result-box" id="simPhaseBox" style="grid-column:1/-1;">
+          <span class="r-label">Стан матеріалу</span>
+          <div class="r-val" id="simPhase">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sim-visual">
+      <div style="font-size:0.65rem; letter-spacing:0.2em; color:var(--muted); text-transform:uppercase; align-self:flex-start;">Візуалізація стержня</div>
+      <svg id="simSvg" viewBox="0 0 260 400" width="260" height="400">
+        <!-- Support top -->
+        <rect x="80" y="5" width="100" height="15" fill="#1e2d3d" stroke="#00e5ff" stroke-width="1"/>
+        <line x1="85" y1="5" x2="75" y2="0" stroke="#5a6a7e" stroke-width="1"/>
+        <line x1="100" y1="5" x2="90" y2="0" stroke="#5a6a7e" stroke-width="1"/>
+        <line x1="115" y1="5" x2="105" y2="0" stroke="#5a6a7e" stroke-width="1"/>
+        <line x1="130" y1="5" x2="120" y2="0" stroke="#5a6a7e" stroke-width="1"/>
+        <line x1="145" y1="5" x2="135" y2="0" stroke="#5a6a7e" stroke-width="1"/>
+        <line x1="160" y1="5" x2="150" y2="0" stroke="#5a6a7e" stroke-width="1"/>
+        <line x1="175" y1="5" x2="165" y2="0" stroke="#5a6a7e" stroke-width="1"/>
+
+        <!-- Rod -->
+        <rect id="simRod" x="110" y="20" width="40" height="250" fill="rgba(0,229,255,0.15)" stroke="#00e5ff" stroke-width="2"/>
+        
+        <!-- Stress color fill -->
+        <rect id="simRodFill" x="111" y="21" width="38" height="248" fill="rgba(0,229,255,0.1)"/>
+
+        <!-- Center line -->
+        <line x1="130" y1="20" x2="130" y2="270" stroke="#1e2d3d" stroke-width="1" stroke-dasharray="5,3"/>
+
+        <!-- Bottom force arrow -->
+        <line id="forceArrowSim" x1="130" y1="300" x2="130" y2="360" stroke="#ff6b35" stroke-width="3" marker-end="url(#arrowFsim)"/>
+        <text x="140" y="340" fill="#ff6b35" font-size="12" font-family="IBM Plex Mono" id="forceLabel">F</text>
+
+        <!-- Dimension lines -->
+        <line x1="165" y1="20" x2="165" y2="270" stroke="#5a6a7e" stroke-width="0.5"/>
+        <line x1="160" y1="20" x2="170" y2="20" stroke="#5a6a7e" stroke-width="0.5"/>
+        <line x1="160" y1="270" x2="170" y2="270" stroke="#5a6a7e" stroke-width="0.5"/>
+        <text x="170" y="150" fill="#5a6a7e" font-size="10" font-family="IBM Plex Mono">L₀</text>
+
+        <!-- ΔL indicator -->
+        <line id="deltaLine" x1="95" y1="270" x2="95" y2="270" stroke="#a8ff78" stroke-width="1.5"/>
+        <text id="deltaLabel" x="60" y="280" fill="#a8ff78" font-size="9" font-family="IBM Plex Mono">ΔL=0</text>
+
+        <defs>
+          <marker id="arrowFsim" markerWidth="10" markerHeight="10" refX="5" refY="10" orient="auto">
+            <path d="M0,0 L10,0 L5,10 Z" fill="#ff6b35"/>
+          </marker>
+        </defs>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- MATERIALS -->
+<section id="materials">
+  <div class="section-label">// 06 — Довідник</div>
+  <h2 class="section-title">Механічні властивості <span>матеріалів</span></h2>
+  <div class="divider"></div>
+
+  <table class="materials-table">
+    <thead>
+      <tr>
+        <th>Матеріал</th>
+        <th>E (ГПа)</th>
+        <th>σ_пл (МПа)</th>
+        <th>σ_міц (МПа)</th>
+        <th>ν</th>
+        <th>Відносна жорсткість</th>
+      </tr>
+    </thead>
+    <tbody id="matTableBody"></tbody>
+  </table>
+</section>
+
+<!-- QUIZ -->
+<section id="quiz">
+  <div class="section-label">// 07 — Перевірка знань</div>
+  <h2 class="section-title">Тест <span>знань</span></h2>
+  <div class="divider"></div>
+
+  <div class="quiz-card" id="quizCard">
+    <div id="quizContent"></div>
+  </div>
+</section>
+
+<script>
+// ---- NAV ----
+function showSection(id) {
+  document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('nav button').forEach((b,i) => b.classList.remove('active'));
+  const sections = ['theory','types','hooke','youngs','simulator','materials','quiz'];
+  const idx = sections.indexOf(id);
+  if (idx >= 0) document.querySelectorAll('nav button')[idx].classList.add('active');
+  window.scrollTo({top: document.querySelector('nav').offsetTop - 10, behavior:'smooth'});
+}
+
+// scroll to nav on first scroll
+let scrolled = false;
+window.addEventListener('scroll', () => {
+  if (!scrolled && window.scrollY > 100) {
+    scrolled = true;
+  }
+});
+
+// ---- HOOKE ----
+function updateHooke() {
+  const k = +document.getElementById('kRange').value;
+  const F = +document.getElementById('fRange').value;
+  document.getElementById('kVal').textContent = k;
+  document.getElementById('fVal').textContent = F;
+  const dx = F / k;
+  const Ep = 0.5 * k * dx * dx;
+  document.getElementById('hookeDx').textContent = dx.toFixed(3) + ' м';
+  document.getElementById('hookeEp').textContent = Ep.toFixed(2) + ' Дж';
+  drawSpring(dx, F);
+}
+
+function drawSpring(dx, F) {
+  const svg = document.getElementById('springSvg');
+  const naturalEnd = 220;
+  const massY = naturalEnd + Math.min(dx * 100, 100);
+  
+  // Spring path (zigzag coil)
+  const startY = 17, coils = 10;
+  const amplitude = 18;
+  let path = `M 100 ${startY}`;
+  const segH = (massY - startY) / (coils * 2 + 1);
+  for (let i = 0; i < coils; i++) {
+    const y1 = startY + segH * (i*2+0.5);
+    const y2 = startY + segH * (i*2+1.5);
+    path += ` L ${100+amplitude} ${y1} L ${100-amplitude} ${y2}`;
+  }
+  path += ` L 100 ${massY}`;
+  document.getElementById('springPath').setAttribute('d', path);
+  
+  // Mass block
+  document.getElementById('massBlock').setAttribute('y', massY);
+  document.getElementById('massText').setAttribute('y', massY + 26);
+  
+  // Force arrow
+  if (F > 0) {
+    document.getElementById('forceArrow').setAttribute('y1', massY + 40);
+    document.getElementById('forceArrow').setAttribute('y2', Math.min(massY + 80, 360));
+    document.getElementById('forceText').setAttribute('y', massY + 68);
+    document.getElementById('forceArrow').style.display = 'block';
+    document.getElementById('forceText').style.display = 'block';
+  } else {
+    document.getElementById('forceArrow').style.display = 'none';
+    document.getElementById('forceText').style.display = 'none';
+  }
+  
+  // ΔL indicator
+  if (dx > 0.01) {
+    document.getElementById('dLLine').setAttribute('y1', naturalEnd);
+    document.getElementById('dLLine').setAttribute('y2', massY);
+    document.getElementById('dLText').setAttribute('y', (naturalEnd + massY) / 2 + 3);
+    document.getElementById('dLLine').style.display = 'block';
+    document.getElementById('dLText').style.display = 'block';
+  } else {
+    document.getElementById('dLLine').style.display = 'none';
+    document.getElementById('dLText').style.display = 'none';
+  }
+}
+
+updateHooke();
+
+// ---- STRESS-STRAIN CURVE ----
+const ssCanvas = document.getElementById('stressCanvas');
+const ssCtx = ssCanvas.getContext('2d');
+
+function drawStressCurve() {
+  const W = ssCanvas.parentElement.offsetWidth - 64;
+  ssCanvas.width = W;
+  ssCanvas.height = 320;
+  
+  const ctx = ssCtx;
+  const w = W, h = 320;
+  const pad = { l: 60, r: 30, t: 30, b: 50 };
+  
+  ctx.clearRect(0, 0, w, h);
+  
+  // Background
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0, 0, w, h);
+  
+  // Grid
+  ctx.strokeStyle = '#1e2d3d';
+  ctx.lineWidth = 1;
+  for (let i = 1; i < 5; i++) {
+    const y = pad.t + (h - pad.t - pad.b) * i / 5;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+  }
+  for (let i = 1; i < 8; i++) {
+    const x = pad.l + (w - pad.l - pad.r) * i / 8;
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, h - pad.b); ctx.stroke();
+  }
+  
+  // Axes
+  ctx.strokeStyle = '#5a6a7e';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(pad.l, pad.t);
+  ctx.lineTo(pad.l, h - pad.b);
+  ctx.lineTo(w - pad.r, h - pad.b);
+  ctx.stroke();
+  
+  // Axis labels
+  ctx.fillStyle = '#5a6a7e';
+  ctx.font = '11px IBM Plex Mono';
+  ctx.fillText('σ (МПа)', pad.l - 40, pad.t + 10);
+  ctx.fillText('ε', w - pad.r - 5, h - pad.b + 20);
+  
+  const cw = w - pad.l - pad.r;
+  const ch = h - pad.t - pad.b;
+  
+  // Curve points (normalized 0-1)
+  const curve = [
+    {x:0, y:0, c:'#00e5ff'},
+    {x:0.2, y:0.6, c:'#00e5ff'},    // proportional limit
+    {x:0.25, y:0.65, c:'#a8ff78'},  // elastic limit
+    {x:0.28, y:0.68, c:'#a8ff78'},  // yield point
+    {x:0.35, y:0.67, c:'#ff6b35'},  // yield plateau
+    {x:0.5, y:0.67, c:'#ff6b35'},
+    {x:0.7, y:0.85, c:'#ff6b35'},   // ultimate strength
+    {x:0.85, y:0.75, c:'#ff0050'},  // necking
+    {x:0.95, y:0.55, c:'#ff0050'},  // fracture
+  ];
+  
+  // Draw curve
+  ctx.beginPath();
+  ctx.moveTo(pad.l, h - pad.b);
+  
+  const pts = curve.map(p => ({x: pad.l + p.x * cw, y: h - pad.b - p.y * ch}));
+  
+  // Gradient along path
+  const grad = ctx.createLinearGradient(pad.l, 0, w - pad.r, 0);
+  grad.addColorStop(0, '#00e5ff');
+  grad.addColorStop(0.3, '#a8ff78');
+  grad.addColorStop(0.5, '#ff6b35');
+  grad.addColorStop(1, '#ff0050');
+  
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) {
+    if (i < 3) {
+      ctx.lineTo(pts[i].x, pts[i].y);
+    } else {
+      const cp = pts[i-1];
+      const c2 = pts[i];
+      ctx.bezierCurveTo(cp.x + (c2.x-cp.x)*0.5, cp.y, cp.x + (c2.x-cp.x)*0.5, c2.y, c2.x, c2.y);
+    }
+  }
+  ctx.stroke();
+  
+  // Dashed lines at key points
+  const keyPoints = [
+    {i:1, label:'σ_пц', color:'#00e5ff', desc:'Межа пропорційності'},
+    {i:3, label:'σ_пл', color:'#a8ff78', desc:'Межа плинності'},
+    {i:6, label:'σ_міц', color:'#ff6b35', desc:'Межа міцності'},
+  ];
+  
+  keyPoints.forEach(kp => {
+    const p = pts[kp.i];
+    ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = kp.color + '55';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad.l, p.y);
+    ctx.lineTo(p.x, p.y);
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(p.x, h - pad.b);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    
+    ctx.fillStyle = kp.color;
+    ctx.font = '10px IBM Plex Mono';
+    ctx.fillText(kp.label, pad.l - 50, p.y + 4);
+    
+    // Dot
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 4, 0, Math.PI*2);
+    ctx.fillStyle = kp.color;
+    ctx.fill();
+  });
+  
+  // Zone labels
+  const zones = [
+    {x:0.1*cw+pad.l, label:'ПРУЖНА', color:'#00e5ff'},
+    {x:0.35*cw+pad.l, label:'ПЛИННІСТЬ', color:'#a8ff78'},
+    {x:0.65*cw+pad.l, label:'ЗМІЦНЕННЯ', color:'#ff6b35'},
+    {x:0.9*cw+pad.l, label:'ШИЙКА', color:'#ff0050'},
+  ];
+  zones.forEach(z => {
+    ctx.fillStyle = z.color + '66';
+    ctx.font = '9px IBM Plex Mono';
+    ctx.fillText(z.label, z.x - 20, pad.t + 15);
+  });
+}
+
+ssCanvas.addEventListener('mousemove', function(e) {
+  const rect = ssCanvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const pad = { l: 60, r: 30, t: 30, b: 50 };
+  const cw = ssCanvas.width - pad.l - pad.r;
+  const xFrac = (mx - pad.l) / cw;
+  
+  if (xFrac < 0 || xFrac > 1) {
+    document.getElementById('ssInfo').textContent = 'Наведіть курсор на графік';
+    return;
+  }
+  
+  let zone, desc;
+  if (xFrac < 0.2) { zone='Пружна зона'; desc='Виконується закон Гука: σ = E·ε'; }
+  else if (xFrac < 0.28) { zone='Межа пружності'; desc='Початок відхилення від лінійності'; }
+  else if (xFrac < 0.5) { zone='Зона плинності'; desc='Пластична деформація без зростання σ'; }
+  else if (xFrac < 0.8) { zone='Деформаційне зміцнення'; desc='σ зростає, матеріал зміцнюється'; }
+  else { zone='Шийкоутворення та розрив'; desc='Локальне звуження, зниження σ'; }
+  
+  document.getElementById('ssInfo').innerHTML = `<span style="color:var(--accent)">${zone}</span> — ${desc}`;
+});
+
+// ---- YOUNG'S MODULUS CALC ----
+function calcYoung() {
+  const F = +document.getElementById('calcFRange').value;
+  const L = +document.getElementById('calcLRange').value / 100;
+  const A = +document.getElementById('calcARange').value * 1e-6;
+  const DL = +document.getElementById('calcDLRange').value / 1000;
+  
+  document.getElementById('calcF').textContent = F;
+  document.getElementById('calcL').textContent = (L).toFixed(2);
+  document.getElementById('calcA').textContent = document.getElementById('calcARange').value;
+  document.getElementById('calcDL').textContent = (DL*1000).toFixed(1);
+  
+  const sigma = F / A;
+  const eps = DL / L;
+  const E = sigma / eps;
+  
+  document.getElementById('resStress').textContent = (sigma/1e6).toFixed(1) + ' МПа';
+  document.getElementById('resStrain').textContent = eps.toFixed(5);
+  document.getElementById('resE').textContent = (E/1e9).toFixed(1) + ' ГПа';
+}
+calcYoung();
+
+// ---- SIMULATOR ----
+const matData = {
+  steel:     {E:200e9, ys:250e6, uts:400e6, name:'Сталь'},
+  aluminum:  {E:70e9,  ys:100e6, uts:200e6, name:'Алюміній'},
+  copper:    {E:120e9, ys:70e6,  uts:220e6, name:'Мідь'},
+  titanium:  {E:110e9, ys:830e6, uts:900e6, name:'Титан'},
+  glass:     {E:70e9,  ys:50e6,  uts:50e6,  name:'Скло'},
+  rubber:    {E:0.05e9,ys:10e6,  uts:30e6,  name:'Гума'},
+  concrete:  {E:30e9,  ys:5e6,   uts:30e6,  name:'Бетон'},
+};
+
+function updateSim() {
+  const mat = matData[document.getElementById('matSelect').value];
+  const F = +document.getElementById('simForce').value;
+  const L = +document.getElementById('simLength').value / 100;
+  const d = +document.getElementById('simDiam').value / 1000;
+  
+  document.getElementById('simF').textContent = F >= 1000 ? (F/1000).toFixed(0)+'к' : F;
+  document.getElementById('simL').textContent = L.toFixed(2);
+  document.getElementById('simD').textContent = (d*1000).toFixed(0);
+  
+  const A = Math.PI * (d/2) ** 2;
+  const sigma = F / A;
+  const eps = sigma / mat.E;
+  const dL = eps * L;
+  
+  document.getElementById('simArea').textContent = (A*1e6).toFixed(1) + ' мм²';
+  document.getElementById('simStress').textContent = (sigma/1e6).toFixed(1) + ' МПа';
+  document.getElementById('simStrain').textContent = eps.toFixed(5);
+  document.getElementById('simDelta').textContent = (dL*1000).toFixed(2) + ' мм';
+  
+  let phase, color;
+  if (sigma < mat.ys * 0.8) { phase = '✓ Пружна зона'; color = '#a8ff78'; }
+  else if (sigma < mat.ys) { phase = '⚡ Близько до межі плинності'; color = '#00e5ff'; }
+  else if (sigma < mat.uts) { phase = '⚠ Пластична деформація'; color = '#ff6b35'; }
+  else { phase = '✗ РУЙНУВАННЯ МАТЕРІАЛУ'; color = '#ff0050'; }
+  
+  document.getElementById('simPhase').textContent = phase;
+  document.getElementById('simPhase').style.color = color;
+  
+  // Visual rod
+  const deformPercent = Math.min(eps * 500, 0.6);
+  const fillColor = sigma < mat.ys ? '#00e5ff' : sigma < mat.uts ? '#ff6b35' : '#ff0050';
+  document.getElementById('simRod').setAttribute('stroke', fillColor);
+  document.getElementById('simRodFill').setAttribute('fill', fillColor + '20');
+  document.getElementById('simRodFill').setAttribute('height', 248 * (1 + deformPercent));
+  
+  // Delta indicator
+  const dLpx = Math.min(dL * 500, 80);
+  if (dLpx > 1) {
+    document.getElementById('deltaLine').setAttribute('y1', 270);
+    document.getElementById('deltaLine').setAttribute('y2', 270 + dLpx);
+    document.getElementById('deltaLabel').setAttribute('y', 270 + dLpx/2 + 4);
+    document.getElementById('deltaLabel').textContent = 'ΔL=' + (dL*1000).toFixed(2) + 'мм';
+    document.getElementById('deltaLine').style.display = 'block';
+    document.getElementById('deltaLabel').style.display = 'block';
+  }
+}
+updateSim();
+
+// ---- MATERIALS TABLE ----
+const allMaterials = [
+  {name:'Вольфрам',  E:411, ys:1510, uts:1725, nu:0.28, ref:411},
+  {name:'Сталь (вуглецева)', E:200, ys:250, uts:400, nu:0.30, ref:411},
+  {name:'Залізо',    E:211, ys:150, uts:350, nu:0.29, ref:411},
+  {name:'Нікель',    E:200, ys:140, uts:500, nu:0.31, ref:411},
+  {name:'Титан',     E:110, ys:830, uts:900, nu:0.34, ref:411},
+  {name:'Мідь',      E:120, ys:70,  uts:220, nu:0.34, ref:411},
+  {name:'Алюміній',  E:70,  ys:100, uts:200, nu:0.33, ref:411},
+  {name:'Магній',    E:44,  ys:130, uts:200, nu:0.35, ref:411},
+  {name:'Скло',      E:70,  ys:50,  uts:50,  nu:0.22, ref:411},
+  {name:'Бетон',     E:30,  ys:5,   uts:30,  nu:0.20, ref:411},
+  {name:'Деревина',  E:10,  ys:30,  uts:40,  nu:0.30, ref:411},
+  {name:'Поліетилен',E:0.8, ys:10,  uts:25,  nu:0.42, ref:411},
+  {name:'Гума',      E:0.05,ys:10,  uts:30,  nu:0.49, ref:411},
+];
+
+function buildMaterialsTable() {
+  const tbody = document.getElementById('matTableBody');
+  allMaterials.forEach(m => {
+    const barW = Math.max(4, Math.round(m.E / 411 * 180));
+    tbody.innerHTML += `
+      <tr>
+        <td style="color:var(--text)">${m.name}</td>
+        <td>
+          ${m.E}
+          <span class="mat-bar" style="width:${barW}px"></span>
+        </td>
+        <td>${m.ys}</td>
+        <td>${m.uts}</td>
+        <td>${m.nu}</td>
+        <td>
+          <span class="mat-bar" style="width:${barW}px; background: linear-gradient(90deg, var(--accent), var(--accent2))"></span>
+        </td>
+      </tr>
+    `;
+  });
+}
+buildMaterialsTable();
+
+// ---- QUIZ ----
+const questions = [
+  {
+    q: 'Що описує модуль Юнга?',
+    opts: [
+      'Відношення поперечної деформації до поздовжньої',
+      'Відношення механічного напруження до відносної деформації',
+      'Максимальне напруження перед руйнуванням',
+      'Кут зсуву при дотичних напруженнях'
+    ],
+    ans: 1,
+    explain: 'Модуль Юнга E = σ/ε — це відношення механічного напруження σ до відносної деформації ε в зоні пружної деформації. Він характеризує жорсткість матеріалу.'
+  },
+  {
+    q: 'Яка одиниця виміру механічного напруження σ?',
+    opts: ['Ньютон (Н)', 'Паскаль (Па)', 'Джоуль (Дж)', 'Ватт (Вт)'],
+    ans: 1,
+    explain: 'Механічне напруження σ = F/A виражається в Паскалях (Па = Н/м²). На практиці часто використовують МПа або ГПа.'
+  },
+  {
+    q: 'Закон Гука описує залежність:',
+    opts: [
+      'Сила ~ квадрату деформації',
+      'Сила ~ деформація (лінійна залежність)',
+      'Напруження ~ куб деформації',
+      'Деформація не залежить від сили'
+    ],
+    ans: 1,
+    explain: 'Закон Гука: F = -kx. Сила пружності лінійно залежить від деформації. У загальному вигляді σ = E·ε — теж лінійна залежність.'
+  },
+  {
+    q: 'Що таке відносна деформація ε?',
+    opts: [
+      'ε = F · L₀',
+      'ε = ΔL / L₀',
+      'ε = σ · E',
+      'ε = A / F'
+    ],
+    ans: 1,
+    explain: 'Відносна деформація ε = ΔL/L₀ — це безрозмірна величина, яка показує відносну зміну довжини тіла. ΔL — абсолютна деформація, L₀ — початкова довжина.'
+  },
+  {
+    q: 'Який із матеріалів має найбільший модуль Юнга?',
+    opts: ['Гума', 'Алюміній', 'Сталь', 'Вольфрам'],
+    ans: 3,
+    explain: 'Вольфрам має один з найвищих модулів Юнга серед металів — близько 411 ГПа. Сталь — ~200 ГПа, Алюміній — ~70 ГПа, Гума — лише ~0.01-0.1 ГПа.'
+  },
+  {
+    q: 'При перевищенні межі плинності матеріал:',
+    opts: [
+      'Повністю відновлює форму після зняття сили',
+      'Миттєво руйнується',
+      'Зазнає пластичної деформації — не відновлює форму',
+      'Збільшує свій модуль Юнга'
+    ],
+    ans: 2,
+    explain: 'Межа плинності — це напруження, при перевищенні якого починається пластична (незворотна) деформація. Матеріал більше не відновлює початкову форму після зняття навантаження.'
+  },
+  {
+    q: 'Коефіцієнт Пуассона ν для гуми близький до:',
+    opts: ['0.1', '0.3', '0.5', '1.0'],
+    ans: 2,
+    explain: 'Для гуми ν ≈ 0.5 — вона практично незтискувана. Об\'єм гуми при деформації майже не змінюється. Для більшості металів ν ≈ 0.25-0.35.'
+  },
+  {
+    q: 'Питома пружна потенційна енергія (на одиницю об\'єму) дорівнює:',
+    opts: ['w = σ·ε', 'w = σ²/(2E)', 'w = E·σ', 'w = F·ΔL'],
+    ans: 1,
+    explain: 'Питома пружна енергія w = σ²/(2E) = E·ε²/2 = σ·ε/2. Повна пружна енергія W = w·V, де V — об\'єм тіла.'
+  }
+];
+
+let currentQ = 0, score = 0, answered = false;
+
+function renderQuiz() {
+  if (currentQ >= questions.length) {
+    document.getElementById('quizContent').innerHTML = `
+      <div class="score-box">
+        <div class="big-score">${score}/${questions.length}</div>
+        <p style="font-size:0.9rem;margin-bottom:0.5rem;color:var(--text)">${score >= 6 ? '🎯 Відмінний результат!' : score >= 4 ? '👍 Непогано!' : '📚 Варто повторити матеріал'}</p>
+        <p>Правильних відповідей: ${score} з ${questions.length}</p>
+        <button onclick="restartQuiz()">ПОВТОРИТИ ТЕСТ</button>
+      </div>
+    `;
+    return;
+  }
+  
+  const q = questions[currentQ];
+  document.getElementById('quizContent').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem;">
+      <div class="section-label" style="margin:0">Запитання ${currentQ+1} з ${questions.length}</div>
+      <div style="font-size:0.65rem;color:var(--accent)">Рахунок: ${score}</div>
+    </div>
+    <div class="quiz-q">${q.q}</div>
+    <div class="quiz-options">
+      ${q.opts.map((o,i) => `<button class="quiz-btn" onclick="answer(${i})">${String.fromCharCode(65+i)}. ${o}</button>`).join('')}
+    </div>
+    <div class="quiz-feedback" id="qFeedback"></div>
+    <div class="quiz-nav">
+      <span class="quiz-progress">${'●'.repeat(currentQ+1)}${'○'.repeat(questions.length-currentQ-1)}</span>
+      <button onclick="nextQ()" id="nextBtn" style="display:none">ДАЛІ →</button>
+    </div>
+  `;
+  answered = false;
+}
+
+function answer(i) {
+  if (answered) return;
+  answered = true;
+  const q = questions[currentQ];
+  const btns = document.querySelectorAll('.quiz-btn');
+  btns[i].classList.add(i === q.ans ? 'correct' : 'wrong');
+  if (i === q.ans) { score++; btns[i].classList.add('correct'); }
+  else { btns[i].classList.add('wrong'); btns[q.ans].classList.add('correct'); }
+  
+  const fb = document.getElementById('qFeedback');
+  fb.textContent = q.explain;
+  fb.className = 'quiz-feedback show' + (i !== q.ans ? ' wrong-fb' : '');
+  document.getElementById('nextBtn').style.display = 'block';
+}
+
+function nextQ() { currentQ++; renderQuiz(); }
+function restartQuiz() { currentQ = 0; score = 0; renderQuiz(); }
+
+renderQuiz();
+
+// ---- DRAW STRESS STRAIN ON LOAD ----
+setTimeout(() => {
+  drawStressCurve();
+}, 200);
+
+window.addEventListener('resize', drawStressCurve);
+
+// Animate bars in materials table with intersection observer
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      document.querySelectorAll('.mat-bar').forEach(bar => {
+        bar.style.width = bar.style.width; // trigger reflow
+      });
+    }
+  });
+});
+const matSection = document.getElementById('materials');
+if (matSection) observer.observe(matSection);
+
+</script>
+</body>
+</html>
